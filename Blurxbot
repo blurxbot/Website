@@ -1,0 +1,104 @@
+from flask import Flask, request, Response
+import requests
+
+app = Flask(__name__)
+
+# Replace with your Discord webhook
+DISCORD_WEBHOOK_URL = "YOUR_DISCORD_WEBHOOK_URL_HERE"
+
+# Full HTML as a string
+HTML_PAGE = """
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Script Hub</title>
+<style>
+    body { font-family: Arial, sans-serif; margin: 0; background-color: white; color: black; transition: background 0.3s, color 0.3s; }
+    header { padding: 15px; display: flex; justify-content: space-between; align-items: center; background: #f4f4f4; }
+    nav a { margin-right: 20px; text-decoration: none; color: inherit; font-weight: bold; }
+    .toggle { cursor: pointer; background: #ddd; border-radius: 20px; width: 50px; height: 25px; position: relative; }
+    .toggle-circle { background: white; width: 21px; height: 21px; border-radius: 50%; position: absolute; top: 2px; left: 2px; transition: all 0.3s ease; }
+    .dark-mode { background-color: black; color: white; }
+    .dark-mode header { background: #222; }
+    .dark-mode .toggle { background: #555; }
+    .dark-mode .toggle-circle { left: 27px; background: #eee; }
+    .container { padding: 20px; }
+    .service-box { border: 1px solid #ccc; padding: 15px; margin: 10px 0; }
+    button { background: #4CAF50; color: white; padding: 10px; border: none; cursor: pointer; }
+    button:hover { background: #45a049; }
+    #chat-box { display: none; border: 1px solid #ccc; padding: 15px; margin-top: 15px; }
+    .bubble-container { margin-top: 10px; }
+    .bubble { display: inline-block; background: #e0e0e0; padding: 5px 10px; border-radius: 20px; margin: 5px; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#services">Services</a>
+    </nav>
+    <div class="toggle" id="themeToggle"><div class="toggle-circle"></div></div>
+</header>
+
+<div class="container" id="home">
+    <h1>Welcome to My Script Hub</h1>
+    <p>Here you can find Roblox scripts I post for my Discord server members.</p>
+</div>
+
+<div class="container" id="services">
+    <h2>My Services</h2>
+    <div class="service-box">
+        <h3>Dead Rails Bonds Service</h3>
+        <p>I can get bonds for you in the Roblox game Dead Rails.</p>
+        <button onclick="openChat()">Buy Now</button>
+    </div>
+</div>
+
+<div class="container" id="chat-box">
+    <h3>Contact Me</h3>
+    <form method="POST" action="/send">
+        <input type="text" name="message" id="userMessage" placeholder="Type your message here..." style="width:100%; padding:8px;">
+        <button type="submit">Send</button>
+    </form>
+    <div class="bubble-container">
+        <span class="bubble" onclick="setMessage('What are the prices?')">What are the prices?</span>
+        <span class="bubble" onclick="setMessage('How long does it take?')">How long does it take?</span>
+        <span class="bubble" onclick="setMessage('Can you show proof?')">Can you show proof?</span>
+    </div>
+</div>
+
+<script>
+    const themeToggle = document.getElementById('themeToggle');
+    const body = document.body;
+    function setTheme(dark) {
+        if(dark){body.classList.add('dark-mode'); localStorage.setItem('theme','dark');}
+        else{body.classList.remove('dark-mode'); localStorage.setItem('theme','light');}
+    }
+    themeToggle.addEventListener('click', ()=>{setTheme(!body.classList.contains('dark-mode'));});
+    if(localStorage.getItem('theme')==='dark'){setTheme(true);}
+    function openChat(){document.getElementById('chat-box').style.display='block';}
+    function setMessage(text){document.getElementById('userMessage').value=text;}
+</script>
+</body>
+</html>
+"""
+
+@app.route("/")
+def home():
+    return Response(HTML_PAGE, mimetype='text/html')
+
+@app.route("/send", methods=["POST"])
+def send():
+    message = request.form.get("message")
+    if not message:
+        return "⚠️ No message provided."
+    payload = {"content": message}
+    r = requests.post(DISCORD_WEBHOOK_URL, json=payload)
+    if r.status_code == 204:
+        return "✅ Message sent successfully!"
+    else:
+        return f"❌ Failed to send message. Status code: {r.status_code}"
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8080)
